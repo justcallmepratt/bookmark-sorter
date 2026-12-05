@@ -1,0 +1,19 @@
+version: 2
+
+# The code is Python standard library only, so GitHub Actions are the only
+# dependencies. Dependabot waits 7 days (cooldown) before proposing a new
+# release; security updates skip that wait and get their own group.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]

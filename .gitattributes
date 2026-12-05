@@ -1,0 +1,8 @@
+# Line endings are the repository's decision, not each machine's.
+* text=auto eol=lf
+
+# Binary: never touched.
+*.png binary
+*.jpg binary
+*.zip binary
+*.skill binary

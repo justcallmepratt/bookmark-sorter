@@ -57,17 +57,30 @@ Claude Code and ask it to follow `skill/bookmark-organizer/SKILL.md` on your exp
 Importing adds the new file beside your existing bookmarks. For one clean set, keep the original
 export as a backup, delete the current bookmarks, then import.
 
+## Run it locally
+
+Needs Python 3.11 or later (CI uses 3.12) and `make`; nothing to install.
+
+```sh
+make verify   # the same check CI runs
+make help     # list targets
+```
+
 ## Testing and quality
 
 ```sh
-python -m unittest discover -s skill/bookmark-organizer/scripts -p "test_*.py"
+make verify
 ```
 
-Twelve unit tests cover URL identity, move validation, toolbar fencing, dedupe, pins, merging and
-verification. CI ([`tests.yml`](.github/workflows/tests.yml)) runs them on every push and pull
+Fourteen unit tests cover URL identity, how links are read from the export (a query such as
+`&currency=USD` must not turn into a currency sign), move validation, toolbar fencing, dedupe, pins,
+merging and verification. CI ([`tests.yml`](.github/workflows/tests.yml)) runs them on every push and pull
 request. Python standard library only; no dependencies.
 
-## Where to look
+## Architecture
+
+One standard-library Python script, `bookmarks.py`, holds every mechanical step as a subcommand (`profile`, `batches`, `build`, `verify`, `checklinks`). `SKILL.md` tells Claude when to run each one and keeps the model to a single job: choosing a folder from the list the script allows. The script validates every proposed move before applying it, so a bad proposal is rejected and logged, not applied.
+
 
 | Feature | File |
 |---|---|
