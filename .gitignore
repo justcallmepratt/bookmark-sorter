@@ -1,0 +1,6 @@
+# Bookmark exports, decisions and logs are personal data. Keep them out of the repo.
+*.html
+bookmark_decisions.json
+*change_log*.csv
+dead_links.csv
+__pycache__/
