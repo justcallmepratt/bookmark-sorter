@@ -83,6 +83,18 @@ class KeyTests(unittest.TestCase):
         self.assertEqual(bm.classify_status(0, "[Errno -2] Name or service not known"), "dead-domain")
 
 
+class AttrUnescapeTests(unittest.TestCase):
+    def test_query_parameters_that_start_like_entities_stay_intact(self):
+        for raw in ["a?x=1&currency=USD", "a?x=1&copy=2", "a?x=1&amp=3", "a?x=1&notit=4", "a?x=1&para9"]:
+            self.assertEqual(bm._unescape_attr(raw), raw)
+
+    def test_real_references_are_decoded(self):
+        self.assertEqual(bm._unescape_attr("a?x=1&amp;y=2"), "a?x=1&y=2")
+        self.assertEqual(bm._unescape_attr("a?q=&#38;&#x26;"), "a?q=&&")
+        self.assertEqual(bm._unescape_attr("Fish &amp chips"), "Fish & chips")
+        self.assertEqual(bm._unescape_attr("&copy 2026"), "\u00a9 2026")
+
+
 class PipelineTests(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp()

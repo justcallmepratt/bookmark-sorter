@@ -27,6 +27,7 @@ import re
 import sys
 import time
 from collections import Counter, OrderedDict, defaultdict
+from html.entities import html5 as _HTML5_ENTITIES
 from html.parser import HTMLParser
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -37,6 +38,34 @@ CATCHALL = re.compile(r"(^|/ )(misc|unsorted|other|uncategori[sz]ed|misc & video
 # ----------------------------------------------------------------------------
 # Parsing
 # ----------------------------------------------------------------------------
+
+_CHARREF = re.compile(r"&(#[0-9]+;?|#[xX][0-9a-fA-F]+;?|[A-Za-z][A-Za-z0-9]*;?)")
+_HREF_RAW = re.compile(r"""\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.I)
+
+
+def _unescape_attr(value):
+    """Decode character references in an attribute value the way browsers do.
+
+    html.unescape also decodes legacy named references that lack a semicolon,
+    so "&currency=USD" becomes "\u00a4cy=USD". In attribute values the HTML
+    standard leaves such a reference alone when the next character is a letter,
+    a digit or "=", which keeps query strings intact.
+    """
+    def repl(m):
+        ref = m.group(1)
+        if ref.startswith("#") or ref.endswith(";"):
+            return html.unescape(m.group(0))
+        for end in range(len(ref), 0, -1):
+            name = ref[:end]
+            if name in _HTML5_ENTITIES:
+                rest = ref[end:]
+                after = rest[:1] or m.string[m.end():m.end() + 1]
+                if after and (after.isalnum() or after == "="):
+                    return m.group(0)
+                return _HTML5_ENTITIES[name] + rest
+        return m.group(0)
+    return _CHARREF.sub(repl, value)
+
 
 class _Parser(HTMLParser):
     def __init__(self):
@@ -49,6 +78,10 @@ class _Parser(HTMLParser):
         if tag == "h3":
             self.mode, self.buf, self.cur = "h3", "", a
         elif tag == "a":
+            # HTMLParser decodes "&curren" in "&currency=" to a currency sign; re-read href raw.
+            raw = _HREF_RAW.search(self.get_starttag_text() or "")
+            if raw:
+                a["href"] = _unescape_attr(next(g for g in raw.groups() if g is not None))
             self.mode, self.buf, self.cur = "a", "", a
         elif tag == "dl":
             self.path.append(self.pending)
